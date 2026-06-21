@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Forge — Instant QR Code Generator</title>
+  <meta name="description" content="Generate beautiful, customizable QR codes instantly. Enter any URL or text, pick your colors, and download in seconds." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #080b14;
+      --surface: #0e1220;
+      --surface2: #141829;
+      --border: rgba(255,255,255,0.07);
+      --border-active: rgba(99,102,241,0.5);
+      --text: #f0f2ff;
+      --text-muted: #8892b0;
+      --accent: #6366f1;
+      --accent2: #8b5cf6;
+      --accent3: #06b6d4;
+      --glow: rgba(99,102,241,0.35);
+      --success: #10b981;
+      --radius: 16px;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background ── */
+    .bg-orbs {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.18;
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+    .orb1 { width: 600px; height: 600px; background: #6366f1; top: -150px; left: -200px; animation-duration: 16s; }
+    .orb2 { width: 500px; height: 500px; background: #8b5cf6; bottom: -100px; right: -150px; animation-duration: 20s; animation-delay: -6s; }
+    .orb3 { width: 350px; height: 350px; background: #06b6d4; top: 50%; left: 50%; transform: translate(-50%,-50%); animation-duration: 12s; animation-delay: -3s; }
+
+    @keyframes drift {
+      from { transform: translateY(0) scale(1); }
+      to   { transform: translateY(40px) scale(1.06); }
+    }
+
+    /* ── Top Bar ── */
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      background: rgba(14,18,32,0.7);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .btn-hero {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 100px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 18px rgba(99,102,241,0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+    }
+    .btn-hero:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(99,102,241,0.6); }
+    .btn-hero::before { content: '🦸'; font-size: 16px; }
+    .author-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+    .author-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #e0e7ff;
+      letter-spacing: 0.02em;
+    }
+    .author-email {
+      font-size: 12px;
+      font-weight: 500;
+      color: #a5b4fc;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .author-email:hover { color: #c4b5fd; text-decoration: underline; }
+
+    /* ── Layout ── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(99,102,241,0.12);
+      border: 1px solid rgba(99,102,241,0.3);
+      border-radius: 100px;
+      padding: 8px 20px;
+      margin-bottom: 24px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #a5b4fc;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .logo-badge span { font-size: 18px; }
+    h1 {
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #e0e7ff 0%, #a5b4fc 40%, #818cf8 70%, #c4b5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 14px;
+    }
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      font-weight: 400;
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+      transition: border-color 0.3s;
+    }
+    .card:hover { border-color: rgba(99,102,241,0.2); }
+
+    /* ── Main grid ── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 32px;
+      align-items: start;
+    }
+    @media (max-width: 700px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .qr-panel { order: -1; }
+    }
+
+    /* ── Controls ── */
+    .controls { display: flex; flex-direction: column; gap: 24px; }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+    .input-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 20px;
+      pointer-events: none;
+    }
+    #qr-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      padding: 16px 16px 16px 48px;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    #qr-input::placeholder { color: #4a5568; }
+    #qr-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(99,102,241,0.15);
+    }
+
+    /* tab pills */
+    .type-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .type-tab {
+      flex: 1;
+      min-width: 80px;
+      padding: 10px 6px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface2);
+      color: var(--text-muted);
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .type-tab .tab-icon { font-size: 20px; }
+    .type-tab:hover { border-color: rgba(99,102,241,0.4); color: var(--text); }
+    .type-tab.active {
+      background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(139,92,246,0.2));
+      border-color: var(--accent);
+      color: #a5b4fc;
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    /* Color row */
+    .color-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .color-field { display: flex; flex-direction: column; gap: 8px; }
+    .color-swatch-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .color-swatch-wrap:hover { border-color: rgba(99,102,241,0.4); }
+    input[type="color"] {
+      width: 32px; height: 32px;
+      border: none; background: none; cursor: pointer; padding: 0;
+      border-radius: 8px;
+    }
+    .color-hex { font-size: 13px; font-weight: 600; color: var(--text-muted); font-family: 'Courier New', monospace; }
+
+    /* Slider */
+    .slider-row { display: flex; align-items: center; gap: 14px; }
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 6px;
+      border-radius: 99px;
+      background: linear-gradient(to right, var(--accent) var(--val, 50%), var(--surface2) var(--val, 50%));
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 8px var(--glow);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+    .slider-val {
+      min-width: 44px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #a5b4fc;
+      background: rgba(99,102,241,0.12);
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+
+    /* Error correction select */
+    .styled-select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 12px 16px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238892b0' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+    .styled-select:focus { border-color: var(--accent); }
+
+    /* Generate button */
+    .btn-generate {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 24px rgba(99,102,241,0.4);
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-generate::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,102,241,0.55); }
+    .btn-generate:active { transform: translateY(0); }
+
+    /* ── QR Panel ── */
+    .qr-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .qr-frame {
+      position: relative;
+      width: 280px; height: 280px;
+      border-radius: 20px;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: border-color 0.4s, box-shadow 0.4s;
+    }
+    .qr-frame.has-qr {
+      border-color: rgba(99,102,241,0.4);
+      box-shadow: 0 0 40px rgba(99,102,241,0.2), 0 0 0 1px rgba(99,102,241,0.2);
+    }
+    .qr-frame::before, .qr-frame::after {
+      content: '';
+      position: absolute;
+      width: 24px; height: 24px;
+      border-color: var(--accent);
+      border-style: solid;
+      opacity: 0.6;
+      transition: opacity 0.3s;
+    }
+    .qr-frame::before { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+    .qr-frame::after  { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+    .qr-placeholder {
+      text-align: center;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .qr-placeholder .ph-icon {
+      font-size: 52px;
+      opacity: 0.25;
+      filter: grayscale(1);
+    }
+    .qr-placeholder p {
+      font-size: 13px;
+      color: #4a5568;
+      line-height: 1.5;
+    }
+
+    #qr-canvas {
+      display: none;
+      border-radius: 8px;
+      animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.7); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* action buttons */
+    .qr-actions {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+    }
+    .btn-action {
+      flex: 1;
+      max-width: 130px;
+      padding: 12px 8px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .btn-action .act-icon { font-size: 20px; }
+    .btn-action.enabled {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .btn-action.enabled:hover {
+      border-color: var(--accent);
+      color: #a5b4fc;
+      background: rgba(99,102,241,0.1);
+      transform: translateY(-2px);
+    }
+    .btn-download.enabled:hover { border-color: var(--success); color: #34d399; background: rgba(16,185,129,0.1); }
+
+    /* Stats strip */
+    .stats-strip {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .stat-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: linear-gradient(135deg, rgba(16,185,129,0.9), rgba(6,182,212,0.9));
+      color: #fff;
+      padding: 14px 24px;
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 999;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 48px;
+      font-size: 13px;
+      color: #374151;
+      font-weight: 500;
+    }
+    footer span { color: #6366f1; }
+
+    /* Section heading */
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .section-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <nav class="top-bar">
+    <a href="https://digitalheroesco.com" target="_blank" rel="noopener" class="btn-hero" id="btn-digital-heroes">Built for Digital Heroes</a>
+    <div class="author-info">
+      <span class="author-name">Srithar</span>
+      <a href="mailto:sritharcontact@gmail.com" class="author-email" id="author-email-link">sritharcontact@gmail.com</a>
+    </div>
+  </nav>
+
+  <div class="bg-orbs">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+
+  <div class="wrapper">
+    <header>
+      <div class="logo-badge">
+        <span>⬛</span> QR Forge
+      </div>
+      <h1>Generate QR Codes<br>Instantly &amp; Beautifully</h1>
+      <p class="subtitle">Turn any URL, text, or contact info into a scannable QR code — customize colors, size, and download in one click.</p>
+    </header>
+
+    <div class="card">
+      <div class="main-grid">
+
+        <!-- Controls -->
+        <div class="controls">
+
+          <!-- Content Type -->
+          <div>
+            <div class="section-title">Content Type</div>
+            <div class="section-desc">Choose what your QR code points to</div>
+            <div class="type-tabs">
+              <button class="type-tab active" id="tab-url" onclick="setType('url')">
+                <span class="tab-icon">🔗</span> URL
+              </button>
+              <button class="type-tab" id="tab-text" onclick="setType('text')">
+                <span class="tab-icon">📝</span> Text
+              </button>
+              <button class="type-tab" id="tab-email" onclick="setType('email')">
+                <span class="tab-icon">✉️</span> Email
+              </button>
+              <button class="type-tab" id="tab-phone" onclick="setType('phone')">
+                <span class="tab-icon">📞</span> Phone
+              </button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Input -->
+          <div id="input-section">
+            <label class="field-label" for="qr-input" id="input-label">Website URL</label>
+            <div class="input-wrap">
+              <span class="input-icon" id="input-icon">🔗</span>
+              <input type="text" id="qr-input" placeholder="https://example.com" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Customization -->
+          <div>
+            <div class="section-title">Customization</div>
+            <div class="section-desc">Fine-tune the look of your QR code</div>
+            <div class="color-row">
+              <div class="color-field">
+                <label class="field-label">Foreground</label>
+                <label class="color-swatch-wrap" for="color-fg">
+                  <input type="color" id="color-fg" value="#1a0533" />
+                  <span class="color-hex" id="hex-fg">#1a0533</span>
+                </label>
+              </div>
+              <div class="color-field">
+                <label class="field-label">Background</label>
+                <label class="color-swatch-wrap" for="color-bg">
+                  <input type="color" id="color-bg" value="#ffffff" />
+                  <span class="color-hex" id="hex-bg">#ffffff</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Size slider -->
+          <div>
+            <label class="field-label">QR Size</label>
+            <div class="slider-row">
+              <input type="range" id="qr-size" min="128" max="512" value="240" step="16" />
+              <span class="slider-val" id="size-val">240px</span>
+            </div>
+          </div>
+
+
+
+          <!-- Generate -->
+          <button class="btn-generate" id="btn-generate" onclick="generateQR()">
+            <span>⚡</span> Generate QR Code
+          </button>
+
+        </div>
+
+        <!-- QR Output -->
+        <div class="qr-panel">
+          <div class="qr-frame" id="qr-frame">
+            <div class="qr-placeholder" id="qr-placeholder">
+              <div class="ph-icon">⬛</div>
+              <p>Your QR code will<br>appear here</p>
+            </div>
+            <canvas id="qr-canvas"></canvas>
+          </div>
+
+          <div class="qr-actions">
+            <button class="btn-action btn-download" id="btn-download" onclick="downloadQR()">
+              <span class="act-icon">⬇️</span> Download
+            </button>
+            <button class="btn-action" id="btn-copy" onclick="copyQR()">
+              <span class="act-icon">📋</span> Copy
+            </button>
+          </div>
+
+          <div class="stats-strip" id="stats-strip" style="display:none;">
+            <div class="stat-pill"><span class="dot"></span><span id="stat-chars">0 chars</span></div>
+            <div class="stat-pill"><span class="dot"></span><span id="stat-size">240 × 240</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>
+      Made with <span>Srithar</span> using QRForge &nbsp;·&nbsp; Free &amp; open to use
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">✅ Copied to clipboard!</div>
+
+  <script>
+    let currentType = 'url';
+
+    const typeConfig = {
+      url:   { label: 'Website URL',   icon: '🔗', placeholder: 'https://example.com' },
+      text:  { label: 'Plain Text',    icon: '📝', placeholder: 'Enter any text...' },
+      email: { label: 'Email Address', icon: '✉️', placeholder: 'hello@example.com' },
+      phone: { label: 'Phone Number',  icon: '📞', placeholder: '+1234567890' },
+    };
+
+    /* ── Validation helpers ── */
+    function isValidURL(str) {
+      try { new URL(str.startsWith('http') ? str : 'https://' + str); return true; }
+      catch { return false; }
+    }
+    function isValidEmail(str) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str);
+    }
+
+    /* Show inline error below input */
+    function showFieldError(msg) {
+      let err = document.getElementById('field-error');
+      if (!err) {
+        err = document.createElement('p');
+        err.id = 'field-error';
+        err.style.cssText = 'color:#f87171;font-size:12px;margin-top:6px;font-weight:600;';
+        document.getElementById('input-section').appendChild(err);
+      }
+      err.textContent = msg;
+      err.style.display = 'block';
+      setTimeout(() => { if (err) err.style.display = 'none'; }, 2500);
+    }
+    function clearFieldError() {
+      const err = document.getElementById('field-error');
+      if (err) err.style.display = 'none';
+    }
+
+    function setType(type) {
+      currentType = type;
+      document.querySelectorAll('.type-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + type).classList.add('active');
+
+      const cfg = typeConfig[type];
+      document.getElementById('input-label').textContent = cfg.label;
+      document.getElementById('input-icon').textContent  = cfg.icon;
+
+      const inp = document.getElementById('qr-input');
+      inp.placeholder = cfg.placeholder;
+      inp.value = '';           /* clear input on tab switch */
+      inp.inputMode = type === 'phone' ? 'numeric' : 'text';
+      clearFieldError();
+    }
+
+    /* Phone: allow only digits, +, -, spaces, ( ) */
+    document.getElementById('qr-input').addEventListener('input', function() {
+      if (currentType === 'phone') {
+        this.value = this.value.replace(/[^0-9+\-() ]/g, '');
+      }
+    });
+
+    function buildContent() {
+      const raw = document.getElementById('qr-input').value.trim();
+      switch (currentType) {
+        case 'url':   return raw.startsWith('http') ? raw : (raw ? 'https://' + raw : '');
+        case 'text':  return raw;
+        case 'email': return raw ? 'mailto:' + raw : '';
+        case 'phone': return raw ? 'tel:' + raw.replace(/[\s()\-]/g,'') : '';
+      }
+    }
+
+    function generateQR() {
+      const raw = document.getElementById('qr-input').value.trim();
+
+      /* Validate per type */
+      if (!raw) { shakeInput(); showFieldError('Please enter a value first.'); return; }
+      if (currentType === 'url' && !isValidURL(raw)) {
+        shakeInput(); showFieldError('Please enter a valid URL (e.g. https://example.com)'); return;
+      }
+      if (currentType === 'email' && !isValidEmail(raw)) {
+        shakeInput(); showFieldError('Please enter a valid email address.'); return;
+      }
+      if (currentType === 'phone' && !/^[0-9+\-() ]{5,}$/.test(raw)) {
+        shakeInput(); showFieldError('Please enter a valid phone number (numbers only).'); return;
+      }
+      clearFieldError();
+
+      const content = buildContent();
+      const size    = parseInt(document.getElementById('qr-size').value);
+      const fg      = document.getElementById('color-fg').value;
+      const bg      = document.getElementById('color-bg').value;
+      const canvas  = document.getElementById('qr-canvas');
+
+      const btn = document.getElementById('btn-generate');
+      btn.innerHTML = '<span>⏳</span> Generating...';
+      btn.style.opacity = '0.7';
+
+      QRCode.toCanvas(canvas, content, {
+        width: size,
+        margin: 2,
+        color: { dark: fg, light: bg },
+        errorCorrectionLevel: 'M',
+      }, (err) => {
+        btn.innerHTML = '<span>⚡</span> Generate QR Code';
+        btn.style.opacity = '1';
+        if (err) { console.error(err); return; }
+
+        canvas.style.display = 'block';
+        document.getElementById('qr-placeholder').style.display = 'none';
+        document.getElementById('qr-frame').classList.add('has-qr');
+
+        document.getElementById('btn-download').classList.add('enabled');
+        document.getElementById('btn-copy').classList.add('enabled');
+
+        document.getElementById('stat-chars').textContent = raw.length + ' chars';
+        document.getElementById('stat-size').textContent  = size + ' × ' + size;
+        document.getElementById('stats-strip').style.display = 'flex';
+      });
+    }
+
+    function downloadQR() {
+      const canvas = document.getElementById('qr-canvas');
+      const link   = document.createElement('a');
+      link.download = 'qrforge-code.png';
+      link.href     = canvas.toDataURL('image/png');
+      link.click();
+      showToast('⬇️ QR code downloaded!', '#10b981', '#06b6d4');
+    }
+
+    async function copyQR() {
+      const canvas = document.getElementById('qr-canvas');
+      canvas.toBlob(async (blob) => {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('📋 Copied to clipboard!', '#6366f1', '#8b5cf6');
+        } catch {
+          showToast('⚠️ Copy not supported in this browser', '#ef4444', '#f59e0b');
+        }
+      });
+    }
+
+    function showToast(msg, c1, c2) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.background = `linear-gradient(135deg, ${c1}dd, ${c2}dd)`;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function shakeInput() {
+      const el = document.getElementById('qr-input');
+      el.style.borderColor = '#ef4444';
+      el.style.boxShadow   = '0 0 0 4px rgba(239,68,68,0.2)';
+      el.animate([
+        { transform: 'translateX(-6px)' },
+        { transform: 'translateX(6px)'  },
+        { transform: 'translateX(-4px)' },
+        { transform: 'translateX(4px)'  },
+        { transform: 'translateX(0)'    },
+      ], { duration: 350, easing: 'ease-out' });
+      setTimeout(() => {
+        el.style.borderColor = '';
+        el.style.boxShadow   = '';
+      }, 1200);
+    }
+
+    // Live color hex display
+    document.getElementById('color-fg').addEventListener('input', e => {
+      document.getElementById('hex-fg').textContent = e.target.value;
+    });
+    document.getElementById('color-bg').addEventListener('input', e => {
+      document.getElementById('hex-bg').textContent = e.target.value;
+    });
+
+    // Live slider
+    const sizeSlider = document.getElementById('qr-size');
+    sizeSlider.addEventListener('input', function() {
+      document.getElementById('size-val').textContent = this.value + 'px';
+      const pct = ((this.value - 128) / (512 - 128)) * 100;
+      this.style.setProperty('--val', pct + '%');
+    });
+    (() => {
+      const pct = ((sizeSlider.value - 128) / (512 - 128)) * 100;
+      sizeSlider.style.setProperty('--val', pct + '%');
+    })();
+
+    // Generate on Enter key
+    document.getElementById('qr-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') generateQR();
+    });
+  </script>
+</body>
+</html>
